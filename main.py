@@ -23,7 +23,6 @@ from q_haderslev_vbo.automation_server.ats_update_item_data import (
     update_item_data
 )
 
-
 from q_haderslev_vbo.automation_server.ats_is_item_in_queue import (
     is_item_in_queue,
 )
@@ -116,7 +115,6 @@ async def populate_queue(workqueue: Workqueue, debug: bool):
             update=False
         )
 
-
         item_reference = data_json["box"]["cpr"]
 
         # Kontrollér om item allerede venter eller behandles.
@@ -149,15 +147,11 @@ async def populate_queue(workqueue: Workqueue, debug: bool):
         )
 
 
-
-
-    
-
-
 # ------------------------------------------------------------
 # PROCESS-MODE (WORKER)
 # ------------------------------------------------------------
-async def process_workqueue(workqueue: Workqueue, debug: bool):
+# TESTSTOP: Send testflaget videre til behandel_page().
+async def process_workqueue(workqueue: Workqueue, debug: bool, test: bool = False):
     logger = logging.getLogger(__name__)
     logger.info(f"Process workqueue mode started (debug={debug})")
 
@@ -186,7 +180,8 @@ async def process_workqueue(workqueue: Workqueue, debug: bool):
                     # ▶ PROCESS-KODE
                     # (behandel_page bruger Playwright internt)
                     # --------------------------------------------------
-                    await behandel_page(item=item, session=session, page=page) #Fjern session og page hvis du ikke bruger Playwright i din process
+                    # TESTSTOP: behandel_page bruger flaget ved de valgte trin.
+                    await behandel_page(item=item, session=session, page=page, test=test) #Fjern session og page hvis du ikke bruger Playwright i din process
 
                     update_item_data(
                         data,
@@ -207,7 +202,7 @@ async def process_workqueue(workqueue: Workqueue, debug: bool):
                     # =================================================
                     logger.error(f"WorkItemError for item {item.reference}: {e}")
                     item.fail(str(e))
-                    
+
                     # Playwright:
                     # Luk browser for sikkerhed (ny session på næste item)
                     headless = get_headless_flag()
@@ -258,6 +253,13 @@ if __name__ == "__main__":
     DEBUG = "--debug" in sys.argv   # bool (sand/falsk)
     QUEUE_MODE = "--queue" in sys.argv
 
+    # TESTSTOP: --test aktiverer interaktive teststop i worker-mode.
+    # Uden --test kører trinnene normalt uden brugerinput fra test_stop().
+    TEST = "--test" in sys.argv
+
+    if QUEUE_MODE and TEST:
+        raise ValueError("--test kan ikke kombineres med --queue.")
+
     ats = AutomationServer.from_environment()
     workqueue = ats.workqueue()
 
@@ -273,7 +275,7 @@ if __name__ == "__main__":
         #     → så SKAL denne linje fjernes eller kommenteres ud.
         #
         # workqueue.clear_workqueue(WorkItemStatus.NEW)
-        
+
         workqueue.clear_workqueue(WorkItemStatus.NEW)
         asyncio.run(populate_queue(workqueue, debug=DEBUG))
         sys.exit(0)
@@ -281,4 +283,5 @@ if __name__ == "__main__":
     # --------------------------------------------------------
     # PROCESS-MODE
     # --------------------------------------------------------
-    asyncio.run(process_workqueue(workqueue, debug=DEBUG))
+    # TESTSTOP: Send flaget fra kommandolinjen til worker-funktionen.
+    asyncio.run(process_workqueue(workqueue, debug=DEBUG, test=TEST))
