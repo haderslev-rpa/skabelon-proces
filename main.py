@@ -183,6 +183,23 @@ async def process_workqueue(workqueue: Workqueue, debug: bool, test: bool = Fals
                     # TESTSTOP: behandel_page bruger flaget ved de valgte trin.
                     await behandel_page(item=item, session=session, page=page, test=test) #Fjern session og page hvis du ikke bruger Playwright i din process
 
+
+                    # ATS: Bevar denne kontrol før Completed-opdateringen.
+                    # Et normalt retur fra behandel_page() betyder ikke altid, at itemet er færdigt.
+                    # Hvis processen har sat PENDING_USER_ACTION, må main.py hverken skrive
+                    # Completed i item.data eller kalde item.complete().
+                    # Bevar ventestatussen. Afslut ikke dette item.
+                    current_status = getattr(item, "status", None)
+                    if current_status in (
+                        WorkItemStatus.PENDING_USER_ACTION,
+                        WorkItemStatus.PENDING_USER_ACTION.value,
+                    ):
+                        logger.info(
+                            "Item %s afventer ekstern handling.",
+                            item.reference,
+                        )
+                        continue
+
                     update_item_data(
                         data,
                         item=item,
