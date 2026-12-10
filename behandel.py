@@ -59,6 +59,33 @@
 # aflevering. Spørg brugeren, hvis et krav ikke kan følges.
 # ==========================================================
 
+# ==========================================================
+# MANUEL DEBUG AF ENKELTE HANDLINGER
+# ==========================================================
+#
+# Alle handlingsmoduler skal så vidt muligt have funktioner,
+# der kan kaldes direkte fra VS Code Debug Console.
+#
+# Formål:
+# - Teste ét bestemt trin uden at gennemløbe hele processen.
+# - Bruge eksisterende data fra item.data["box"].
+# - Undgå at fjerne eller manipulere med gemte states.
+# - Kunne gentage en handling, når det er forsvarligt.
+#
+# AI skal ved ønsker om manuel test:
+# 1. Finde den eksisterende funktion i handlingsmodulet.
+# 2. Vise den præcise kommando til Debug Console.
+# 3. Bruge data fra det aktuelle ATS-item.
+# 4. Forklare om kaldet ændrer eksterne data eller sender noget.
+# 5. Foretrække rene læse- og genereringsfunktioner.
+#
+# Testkald må ikke automatisk sætte processtates.
+# Handlinger med afsendelse, sletning eller journalisering
+# må ikke genkøres uden kontrol af tidligere udførelse.
+#
+# Bevar den normale state-styrede proces uændret.
+
+
 from q_haderslev_vbo.diverse.test_stop import test_stop
 
 
